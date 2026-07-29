@@ -1,4 +1,4 @@
-mothur 1.48.5-r1
+mothur 1.48.6-r1
 
 Purpose:
   mothur is a command-line package for microbial community sequence analysis,
@@ -64,10 +64,12 @@ Boundaries:
   It does not provide a new TAFFISH microbiome pipeline or choose mothur
   workflow defaults. Supply references and batch commands according to your
   project and the upstream mothur manual.
+  Upstream 1.48.6 fixes pcr.seqs nomatch=keep so unmatched reads are retained.
 
 Detailed documentation:
   https://mothur.org/wiki/mothur_manual/
   https://github.com/mothur/mothur
+  https://github.com/mothur/mothur/releases/tag/v1.48.6
 
 Wrapper options:
   taf-mothur --help       Show this TAFFISH help.
@@ -76,4 +78,5 @@ Wrapper options:
 
 Notes:
   Smoke tests run offline on a tiny FASTA file and check --run, --batch,
-  summary.seqs, unique.seqs, vsearch, uchime, version binding, and libraries.
+  summary.seqs, unique.seqs, pcr.seqs nomatch=keep, vsearch, uchime, version
+  binding, and libraries.

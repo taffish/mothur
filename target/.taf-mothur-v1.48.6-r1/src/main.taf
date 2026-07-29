@@ -1,0 +1,2 @@
+<container:ghcr.io/taffish/mothur:1.48.6-r1>
+taf-mothur-entrypoint ::*ARGV*::

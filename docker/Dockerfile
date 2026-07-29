@@ -1,16 +1,18 @@
 FROM ubuntu:24.04 AS fetcher
 
-ARG MOTHUR_VERSION=1.48.5
+ARG MOTHUR_VERSION=1.48.6
+ARG MOTHUR_TAG_COMMIT=262b8cbe0c2976b06132ed26eb141468bc3019d7
 ARG TARGETARCH
-ARG MOTHUR_AMD64_SHA256=4f96690066a6bc8405abb0fd9503ae07dc6581711cdf83d21c8aa3245be5ec0d
-ARG MOTHUR_ARM64_SHA256=a25109dec86ce5dacea62594531c6a31f630ae88a05ef5632a860bb515d78abf
+ARG MOTHUR_AMD64_SHA256=f24dfe61e04772f1cafa216c1e89ad94f2b0a7a9c3006ba7d93a6b1144a3f9c9
+ARG MOTHUR_ARM64_SHA256=6b2c559c29a81a82fc6c5cc3cbc9a05dcc72c2ffe78f004e6b1499c9fe5fde20
 
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN set -eux; \
-    apt-get -o Acquire::Retries=5 update; \
     for attempt in 1 2 3 4 5; do \
-        if apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+        rm -rf /var/lib/apt/lists/*; \
+        if apt-get -o Acquire::Retries=5 update \
+            && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
             ca-certificates \
             coreutils \
             curl \
@@ -18,7 +20,6 @@ RUN set -eux; \
             break; \
         fi; \
         if [ "$attempt" = "5" ]; then exit 1; fi; \
-        apt-get -o Acquire::Retries=5 update; \
         sleep 5; \
     done; \
     rm -rf /var/lib/apt/lists/*
@@ -60,9 +61,12 @@ RUN set -eux; \
     { \
         printf "upstream_repo=https://github.com/mothur/mothur\n"; \
         printf "upstream_tag=v%s\n" "$MOTHUR_VERSION"; \
+        printf "upstream_tag_commit=%s\n" "$MOTHUR_TAG_COMMIT"; \
         printf "runtime_source=official GitHub release noReadline binary\n"; \
         printf "runtime_asset=%s\n" "$asset"; \
         printf "runtime_asset_sha256=%s\n" "$sha256"; \
+        printf "upstream_amd64_asset_sha256=%s\n" "$MOTHUR_AMD64_SHA256"; \
+        printf "upstream_arm64_asset_sha256=%s\n" "$MOTHUR_ARM64_SHA256"; \
         printf "target_arch=%s\n" "$arch"; \
         printf "manual=https://mothur.org/wiki/mothur_manual/\n"; \
     } > /opt/mothur/share/doc/mothur/source.txt; \
@@ -70,13 +74,14 @@ RUN set -eux; \
 
 FROM ubuntu:24.04
 
-ARG MOTHUR_VERSION=1.48.5
+ARG MOTHUR_VERSION=1.48.6
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN set -eux; \
-    apt-get -o Acquire::Retries=5 update; \
     for attempt in 1 2 3 4 5; do \
-        if apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+        rm -rf /var/lib/apt/lists/*; \
+        if apt-get -o Acquire::Retries=5 update \
+            && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
             bash \
             bzip2 \
             ca-certificates \
@@ -93,7 +98,6 @@ RUN set -eux; \
             break; \
         fi; \
         if [ "$attempt" = "5" ]; then exit 1; fi; \
-        apt-get -o Acquire::Retries=5 update; \
         sleep 5; \
     done; \
     rm -rf /var/lib/apt/lists/*
@@ -221,7 +225,7 @@ ACGTACGTACGT
 FASTA
 
 run_logged version.log mothur "#get.current()"
-grep -F "mothur v.1.48.5" version.log >/dev/null || { cat version.log >&2; exit 1; }
+grep -F "mothur v.1.48.6" version.log >/dev/null || { cat version.log >&2; exit 1; }
 
 run_logged help.log mothur "#summary.seqs(help)"
 grep -F "summary.seqs" help.log >/dev/null || { cat help.log >&2; exit 1; }
@@ -253,6 +257,21 @@ test -s tiny.summary
 test -s tiny.unique.fasta
 test -s tiny.count_table
 
+cat > nomatch.fasta <<'FASTA'
+>unmatched
+CCCCCCCCCCCC
+FASTA
+cat > nomatch.oligos <<'OLIGOS'
+forward	AAAA
+reverse	TTTT
+OLIGOS
+run_logged pcr_nomatch_keep.log mothur "#pcr.seqs(fasta=nomatch.fasta,oligos=nomatch.oligos,nomatch=keep,processors=1)"
+test -s nomatch.pcr.fasta
+grep -F ">unmatched" nomatch.pcr.fasta >/dev/null || { cat nomatch.pcr.fasta >&2; exit 1; }
+grep -Fx "CCCCCCCCCCCC" nomatch.pcr.fasta >/dev/null || { cat nomatch.pcr.fasta >&2; exit 1; }
+test ! -e nomatch.bad.accnos
+test ! -e nomatch.scrap.pcr.fasta
+
 vsearch --version > vsearch.version 2>&1
 grep -F "vsearch" vsearch.version >/dev/null || { cat vsearch.version >&2; exit 1; }
 
@@ -260,23 +279,29 @@ uchime --help > uchime.help 2>&1 || true
 grep -E "UCHIME|uchime|Usage" uchime.help >/dev/null || { cat uchime.help >&2; exit 1; }
 EOF
 
+# Keep Dockerfile checks lightweight for QEMU arm64 builds. The complete tiny
+# FASTA, batch, pcr.seqs regression, vsearch, and uchime paths run in [smoke].
 RUN set -eux; \
     chmod 0755 /opt/mothur/share/testdata/mothur-smoke.sh; \
+    tmp=/tmp/mothur-build-check; \
+    rm -rf "$tmp"; \
+    mkdir -p "$tmp"; \
+    cd "$tmp"; \
     mothur "#get.current()" 2>&1 | grep -F "mothur v.${MOTHUR_VERSION}" >/dev/null; \
     mothur "#summary.seqs(help)" 2>&1 | grep -F "summary.seqs" >/dev/null; \
     taf-mothur-entrypoint --run get.current 2>&1 | grep -F "mothur v.${MOTHUR_VERSION}" >/dev/null; \
     taf-mothur-entrypoint --run summary.seqs help 2>&1 | grep -F "summary.seqs" >/dev/null; \
     vsearch --version 2>&1 | grep -F "vsearch" >/dev/null; \
     (uchime --help 2>&1 || true) | grep -E "UCHIME|uchime|Usage" >/dev/null; \
-    /opt/mothur/share/testdata/mothur-smoke.sh /tmp/mothur-build-smoke; \
     for cmd in mothur taf-mothur-entrypoint vsearch uchime; do command -v "$cmd" >/dev/null; done; \
-    : > /tmp/mothur-ldd.txt; \
-    for cmd in mothur vsearch uchime; do ldd "$(command -v "$cmd")" >> /tmp/mothur-ldd.txt 2>&1 || true; done; \
+    : > mothur-ldd.txt; \
+    for cmd in mothur vsearch uchime; do ldd "$(command -v "$cmd")" >> mothur-ldd.txt 2>&1 || true; done; \
     for optional in prefetch fasterq-dump; do \
-        if command -v "$optional" >/dev/null; then ldd "$(command -v "$optional")" >> /tmp/mothur-ldd.txt 2>&1 || true; fi; \
+        if command -v "$optional" >/dev/null; then ldd "$(command -v "$optional")" >> mothur-ldd.txt 2>&1 || true; fi; \
     done; \
-    if grep -F "not found" /tmp/mothur-ldd.txt; then exit 1; fi; \
-    rm -f /tmp/mothur-ldd.txt
+    if grep -F "not found" mothur-ldd.txt; then exit 1; fi; \
+    cd /; \
+    rm -rf "$tmp"
 
 WORKDIR /root
 

@@ -1,7 +1,7 @@
 [package]
 name = "mothur"
 kind = "tool"
-version = "1.48.5"
+version = "1.48.6"
 release = 1
 license = "Apache-2.0"
 main = "src/main.taf"
@@ -17,7 +17,7 @@ pipe = true
 command_mode = false
 
 [container]
-image = "ghcr.io/taffish/mothur:1.48.5-r1"
+image = "ghcr.io/taffish/mothur:1.48.6-r1"
 dockerfile = "docker/Dockerfile"
 build_platforms = "linux/amd64,linux/arm64"
 
@@ -25,7 +25,7 @@ build_platforms = "linux/amd64,linux/arm64"
 domain = "bio"
 categories = ["microbiome", "amplicon-analysis", "community-ecology", "sequence-processing"]
 keywords = ["mothur", "microbiome", "amplicon", "OTU", "ASV", "16S", "ITS", "chimera", "community ecology", "vsearch", "uchime"]
-description = "mothur 1.48.5 command-line runtime for microbial community sequence processing, amplicon analysis, OTU/ASV workflows, and ecological summaries."
+description = "mothur 1.48.6 command-line runtime for microbial community sequence processing, amplicon analysis, OTU/ASV workflows, and ecological summaries."
 
 [upstream]
 name = "mothur"
@@ -33,9 +33,9 @@ type = "github"
 repo = "mothur/mothur"
 homepage = "https://mothur.org/"
 manual = "https://mothur.org/wiki/mothur_manual/"
-release_url = "https://github.com/mothur/mothur/releases/tag/v1.48.5"
-downloads = "https://github.com/mothur/mothur/releases/download/v1.48.5/Mothur.linux_x86_64.noReadline.zip; https://github.com/mothur/mothur/releases/download/v1.48.5/Mothur.linux_arm64.noReadline.zip"
-version = "1.48.5"
+release_url = "https://github.com/mothur/mothur/releases/tag/v1.48.6"
+downloads = "https://github.com/mothur/mothur/releases/download/v1.48.6/Mothur.linux_x86_64.noReadline.zip; https://github.com/mothur/mothur/releases/download/v1.48.6/Mothur.linux_arm64.noReadline.zip"
+version = "1.48.6"
 license = "GPL-3.0-only"
 citation = "Schloss et al. 2009, Introducing mothur: Open-source, platform-independent, community-supported software for describing and comparing microbial communities, Applied and Environmental Microbiology"
 doi = "10.1128/AEM.01541-09"
@@ -46,4 +46,4 @@ strip_prefix = "v"
 backend = "docker"
 timeout = 180
 exist = ["mothur", "taf-mothur-entrypoint", "vsearch", "uchime", "bash", "sh", "grep", "sed", "ldd", "gzip", "bzip2"]
-test = ["taf-mothur-entrypoint --run get.current 2>&1 | grep -F \"mothur v.1.48.5\" >/dev/null", "taf-mothur-entrypoint --run summary.seqs help 2>&1 | grep -F \"summary.seqs\" >/dev/null", "vsearch --version 2>&1 | grep -F \"vsearch\" >/dev/null && uchime --help 2>&1 | grep -E \"UCHIME|uchime|Usage\" >/dev/null", "for cmd in mothur vsearch uchime; do ldd \"$(command -v \"$cmd\")\" 2>&1 | grep -F \"not found\" && exit 1 || true; done", "/opt/mothur/share/testdata/mothur-smoke.sh /tmp/taf-mothur-index-smoke-$$"]
+test = ["taf-mothur-entrypoint --run get.current 2>&1 | grep -F \"mothur v.1.48.6\" >/dev/null && grep -Fx \"upstream_tag=v1.48.6\" /opt/mothur/share/doc/mothur/source.txt >/dev/null && grep -Fx \"upstream_tag_commit=262b8cbe0c2976b06132ed26eb141468bc3019d7\" /opt/mothur/share/doc/mothur/source.txt >/dev/null", "taf-mothur-entrypoint --run summary.seqs help 2>&1 | grep -F \"summary.seqs\" >/dev/null", "vsearch --version 2>&1 | grep -F \"vsearch\" >/dev/null && uchime --help 2>&1 | grep -E \"UCHIME|uchime|Usage\" >/dev/null", "for cmd in mothur vsearch uchime; do ldd \"$(command -v \"$cmd\")\" 2>&1 | grep -F \"not found\" && exit 1 || true; done", "/opt/mothur/share/testdata/mothur-smoke.sh /tmp/taf-mothur-index-smoke-$$"]

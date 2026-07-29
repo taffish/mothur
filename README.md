@@ -8,19 +8,23 @@ taxonomy assignment, and ecological summaries.
 
 - App name: `mothur`
 - Command: `taf-mothur`
-- TAFFISH version: `1.48.5-r1`
+- TAFFISH version: `1.48.6-r1`
 - App kind: `tool`
-- Container image: `ghcr.io/taffish/mothur:1.48.5-r1`
+- Container image: `ghcr.io/taffish/mothur:1.48.6-r1`
 - Runtime source: official GitHub release noReadline binaries
-- Upstream version: `1.48.5`
-- Upstream release tag: `v1.48.5`
+- Upstream version: `1.48.6`
+- Upstream release tag: `v1.48.6`
 - Upstream license: `GPL-3.0-only`
 - TAFFISH wrapper license: `Apache-2.0`
 
 ## What This App Packages
 
-This app packages the official mothur `v1.48.5` Linux noReadline release assets
+This app packages the official mothur `v1.48.6` Linux noReadline release assets
 for native `linux/amd64` and `linux/arm64`.
+
+Upstream 1.48.6 fixes `pcr.seqs(..., nomatch=keep)` so unmatched reads are
+retained as requested instead of being removed. It also preserves the temporary
+VSEARCH input while debugging `chimera.vsearch`.
 
 Common runtime contents:
 
@@ -40,10 +44,10 @@ The release assets are downloaded from GitHub and verified during image build:
 
 ```text
 linux/amd64 Mothur.linux_x86_64.noReadline.zip
-4f96690066a6bc8405abb0fd9503ae07dc6581711cdf83d21c8aa3245be5ec0d
+f24dfe61e04772f1cafa216c1e89ad94f2b0a7a9c3006ba7d93a6b1144a3f9c9
 
 linux/arm64 Mothur.linux_arm64.noReadline.zip
-a25109dec86ce5dacea62594531c6a31f630ae88a05ef5632a860bb515d78abf
+6b2c559c29a81a82fc6c5cc3cbc9a05dcc72c2ffe78f004e6b1499c9fe5fde20
 ```
 
 Runtime source metadata is preserved at:
@@ -59,6 +63,7 @@ Supported through upstream mothur commands and batch files:
 - sequence summaries and quality inspection, such as `summary.seqs`
 - read merging and amplicon preprocessing, such as `make.contigs`
 - dereplication and count/name table generation, such as `unique.seqs`
+- primer/range trimming with `pcr.seqs`, including `nomatch=keep`
 - chimera checking through mothur commands that use bundled helpers
 - taxonomy assignment with user-provided reference FASTA and taxonomy files
 - distance, clustering, OTU/ASV-oriented tables, and ecological summaries
@@ -125,7 +130,7 @@ which cannot be safely represented by plain `::*ARGV*::` in generated shell.
 The wrapper therefore calls a thin adapter:
 
 ```taf
-<container:ghcr.io/taffish/mothur:1.48.5-r1>
+<container:ghcr.io/taffish/mothur:1.48.6-r1>
 taf-mothur-entrypoint ::*ARGV*::
 ```
 
@@ -194,11 +199,12 @@ The smoke coverage checks:
 
 - wrapper metadata and TAFFISH help
 - adapter behavior for `--run` and `--batch`
-- upstream version banner for `mothur v.1.48.5`
+- upstream version banner for `mothur v.1.48.6`
 - upstream help for `summary.seqs`
 - bundled `vsearch` and `uchime` availability
 - dynamic library closure for the packaged executable set
 - a tiny offline FASTA workflow covering `summary.seqs` and `unique.seqs`
+- the 1.48.6 `pcr.seqs(..., nomatch=keep)` unmatched-read regression
 
 The smoke test is intentionally independent and uses only data generated inside
 a temporary directory. It does not replace full scientific validation of a
@@ -235,4 +241,4 @@ guidance.
 - mothur homepage: <https://mothur.org/>
 - mothur manual: <https://mothur.org/wiki/mothur_manual/>
 - GitHub repository: <https://github.com/mothur/mothur>
-- v1.48.5 release: <https://github.com/mothur/mothur/releases/tag/v1.48.5>
+- v1.48.6 release: <https://github.com/mothur/mothur/releases/tag/v1.48.6>
